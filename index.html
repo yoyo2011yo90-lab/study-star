@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="نجم المذاكرة">
+    <title>نجم المذاكرة</title>
+
+    <!-- أيقونة التطبيق المدمجة -->
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon.svg">
+
+    <!-- ملف التثبيت PWA Manifest مدمج داخل الصفحة -->
+    <link rel="manifest" href="./manifest.json">
+
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f7fb;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-soft: #eef2ff;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-soft: #312e81;
+            --border: #334155;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding-bottom: 95px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .app-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .app-owner {
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 2.5px;
+            color: var(--text-muted);
+            padding-inline-start: 34px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stars-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .theme-btn {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards & Progress */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .progress-container {
+            margin-top: 12px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-bg {
+            height: 14px;
+            background-color: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 10px;
+        }
+
+        /* Task List */
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+        }
+
+        .task-info h3 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        .task-meta {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .tag-stars {
+            background-color: #fef3c7;
+            color: #b45309;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        body.dark .tag-stars {
+            background-color: #451a03;
+            color: #fbbf24;
+        }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            border-radius: 14px;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-done {
+            background-color: var(--success);
+            color: white;
+            padding: 12px 18px;
+            font-size: 1rem;
+            min-width: 85px;
+        }
+
+        .btn-done:disabled {
+            background-color: var(--text-muted);
+            cursor: default;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-size: 1.05rem;
+        }
+
+        .quick-subjects {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .chip {
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Timer Screen */
+        .timer-circle {
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            border: 10px solid var(--primary);
+            margin: 25px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--card-bg);
+            box-shadow: var(--shadow);
+        }
+
+        .timer-circle.break-mode {
+            border-color: var(--success);
+        }
+
+        .timer-time {
+            font-size: 3.5rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-label {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* Rewards */
+        .reward-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .btn-redeem {
+            background-color: var(--warning);
+            color: #fff;
+            padding: 12px 18px;
+            font-size: 1rem;
+        }
+
+        .btn-redeem:disabled {
+            background-color: var(--border);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        /* Bottom Navigation */
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--card-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 5px;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.08);
+            border-top: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 12px;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background-color: var(--primary-soft);
+        }
+
+        .nav-icon {
+            font-size: 1.4rem;
+        }
+
+        /* Star Animation Overlay */
+        #star-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 4rem;
+            z-index: 999;
+            pointer-events: none;
+            text-align: center;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s;
+            opacity: 0;
+        }
+
+        #star-animation.show {
+            transform: translate(-50%, -50%) scale(1.2);
+            opacity: 1;
+        }
+
+        .notif-banner {
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="brand">
+            <div class="app-title">🌟 نجم المذاكرة</div>
+            <div class="app-owner">YOYO SHERI</div>
+        </div>
+        <div class="header-actions">
+            <div class="stars-badge">
+                <span>⭐</span>
+                <span id="total-stars">0</span>
+            </div>
+            <button class="theme-btn" id="theme-toggle" title="الوضع الليلي">🌙</button>
+        </div>
+    </header>
+
+    <!-- 1. الرئيسية -->
+    <section id="screen-home" class="screen active">
+        <div id="notif-permission-box" class="notif-banner" style="display: none;">
+            <span>🔔 فعّل التنبيهات لتذكيرك بمواعيد المذاكرة</span>
+            <button class="chip" style="background: var(--primary); color: white;" onclick="requestNotificationPermission()">تفعيل</button>
+        </div>
+
+        <div class="card">
+            <h2>إنجاز النهارده 🚀</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;" id="today-date"></p>
+            <div class="progress-container">
+                <div class="progress-header">
+                    <span>التقدم اليومي</span>
+                    <span id="progress-text">0 / 0 مهام</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="margin: 20px 0 12px;">مهام النهارده 📚</h3>
+        <div id="tasks-list"></div>
+    </section>
+
+    <!-- 2. إضافة مهمة -->
+    <section id="screen-add" class="screen">
+        <div class="card">
+            <h2 style="margin-bottom: 16px;">إضافة مهمة مذاكرة جديدة ✍️</h2>
+            
+            <div class="form-group">
+                <label>اختر المادة أو اكتبها:</label>
+                <div class="quick-subjects">
+                    <button type="button" class="chip" onclick="setSubject('رياضيات')">رياضيات</button>
+                    <button type="button" class="chip" onclick="setSubject('فيزياء')">فيزياء</button>
+                    <button type="button" class="chip" onclick="setSubject('كيمياء')">كيمياء</button>
+                    <button type="button" class="chip" onclick="setSubject('أحياء')">أحياء</button>
+                    <button type="button" class="chip" onclick="setSubject('لغة عربية')">عربي</button>
+                    <button type="button" class="chip" onclick="setSubject('إنجليزي')">إنجليزي</button>
+                    <button type="button" class="chip" onclick="setSubject('تاريخ')">تاريخ</button>
+                    <button type="button" class="chip" onclick="setSubject('جغرافيا')">جغرافيا</button>
+                </div>
+                <input type="text" id="task-subject" class="form-control" placeholder="مثال: فيزياء - الفصل الأول">
+            </div>
+
+            <div class="form-group">
+                <label>اليوم:</label>
+                <input type="date" id="task-date" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label>ساعة البداية:</label>
+                <input type="time" id="task-time" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label>المدة بالدقائق:</label>
+                <div class="quick-subjects">
+                    <button type="button" class="chip" onclick="setDuration(25)">25 د (نجمة ⭐)</button>
+                    <button type="button" class="chip" onclick="setDuration(50)">50 د - بلوك كامل (3 نجوم ⭐⭐⭐)</button>
+                </div>
+                <input type="number" id="task-duration" class="form-control" value="50" min="5" max="180">
+            </div>
+
+            <button class="btn btn-primary" onclick="addTask()">حفظ المهمة ✅</button>
+        </div>
+    </section>
+
+    <!-- 3. مؤقت المذاكرة -->
+    <section id="screen-timer" class="screen">
+        <div class="card" style="text-align: center;">
+            <h2>مؤقت التركيز (50 / 10) ⏱️</h2>
+            <p style="color: var(--text-muted); margin-top: 6px;">50 دقيقة مذاكرة مركزة ثم 10 دقائق استراحة</p>
+
+            <div class="timer-circle" id="timer-circle">
+                <div class="timer-time" id="timer-display">50:00</div>
+                <div class="timer-label" id="timer-mode-label">وقت المذاكرة 📖</div>
+            </div>
+
+            <div class="timer-controls">
+                <button class="btn btn-primary" style="width: auto; min-width: 130px;" id="timer-start-btn" onclick="toggleTimer()">ابدأ ▶️ </button>
+                <button class="btn btn-outline" onclick="resetTimer()">إعادة 🔄</button>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <button class="chip" onclick="switchTimerMode()">تبديل يدوي (مذاكرة / استراحة)</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. المكافآت -->
+    <section id="screen-rewards" class="screen">
+        <div class="card">
+            <h2>متجر المكافآت 🎁</h2>
+            <p style="color: var(--text-muted); margin-top: 4px;">استبدل نجومك بأوقات راحة وهدايا تستحقها!</p>
+        </div>
+
+        <div id="rewards-list"></div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h3 style="margin-bottom: 12px;">إضافة هدية جديدة ➕</h3>
+            <div class="form-group">
+                <input type="text" id="reward-title" class="form-control" placeholder="اسم الهدية (مثال: حلقة مسلسل)">
+            </div>
+            <div class="form-group">
+                <input type="number" id="reward-cost" class="form-control" placeholder="عدد النجوم المطلوب (مثال: 30)" min="1">
+            </div>
+            <button class="btn btn-primary" onclick="addReward()">إضافة الهدية</button>
+        </div>
+    </section>
+
+    <!-- Star Celebration Animation -->
+    <div id="star-animation">⭐⭐⭐<br><span style="font-size: 1.5rem; background: var(--card-bg); padding: 5px 15px; border-radius: 15px; box-shadow: var(--shadow);">أحسنت يا بطل!</span></div>
+
+    <!-- Navigation -->
+    <nav>
+        <button class="nav-item active" onclick="switchScreen('home', this)">
+            <span class="nav-icon">🏠</span>
+            <span>الرئيسية</span>
+        </button>
+        <button class="nav-item" onclick="switchScreen('add', this)">
+            <span class="nav-icon">➕</span>
+            <span>إضافة مهمة</span>
+        </button>
+        <button class="nav-item" onclick="switchScreen('timer', this)">
+            <span class="nav-icon">⏱️</span>
+            <span>المؤقت</span>
+        </button>
+        <button class="nav-item" onclick="switchScreen('rewards', this)">
+            <span class="nav-icon">🎁</span>
+            <span>المكافآت</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- 1. Service Worker (ملف sw.js حقيقي) ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+            });
+        }
+
+        // --- 2. State & LocalStorage ---
+        let state = {
+            stars: 0,
+            tasks: [],
+            rewards: [
+                { id: 1, title: '٣٠ دقيقة ألعاب 🎮', cost: 20 },
+                { id: 2, title: 'ساعة راحة كاملة 🛋️', cost: 50 }
+            ],
+            darkMode: false
+        };
+
+        function loadState() {
+            const saved = localStorage.getItem('studyStarData');
+            if (saved) {
+                state = JSON.parse(saved);
+            }
+            if (state.darkMode) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-toggle').textContent = '☀️';
+            }
+            updateUI();
+        }
+
+        function saveState() {
+            localStorage.setItem('studyStarData', JSON.stringify(state));
+            updateUI();
+        }
+
+        // --- 3. Audio Synthesizer (صوت إنجاز خفيف) ---
+        function playSuccessSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + i * 0.08);
+                    osc.stop(ctx.currentTime + i * 0.08 + 0.3);
+                });
+            } catch (e) {}
+        }
+
+        function triggerCelebration(earnedStars) {
+            playSuccessSound();
+            const anim = document.getElementById('star-animation');
+            anim.innerHTML = `${'⭐'.repeat(earnedStars)}<br><span style="font-size: 1.4rem; background: var(--card-bg); color: var(--text-main); padding: 6px 16px; border-radius: 15px; box-shadow: var(--shadow);">+${earnedStars} نجوم!</span>`;
+            anim.classList.add('show');
+            setTimeout(() => anim.classList.remove('show'), 1600);
+        }
+
+        // --- 4. Navigation & Theme ---
+        function switchScreen(screenId, btn) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + screenId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark', state.darkMode);
+            document.getElementById('theme-toggle').textContent = state.darkMode ? '☀️' : '🌙';
+            saveState();
+        });
+
+        // --- 5. Tasks Logic ---
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function setSubject(sub) {
+            document.getElementById('task-subject').value = sub;
+        }
+
+        function setDuration(mins) {
+            document.getElementById('task-duration').value = mins;
+        }
+
+        function addTask() {
+            const subject = document.getElementById('task-subject').value.trim();
+            const date = document.getElementById('task-date').value;
+            const time = document.getElementById('task-time').value;
+            const duration = parseInt(document.getElementById('task-duration').value);
+
+            if (!subject || !date || !time || !duration) {
+                alert('من فضلك أكمل جميع بيانات المهمة!');
+                return;
+            }
+
+            state.tasks.push({
+                id: Date.now(),
+                subject,
+                date,
+                time,
+                duration,
+                completed: false,
+                notified: false
+            });
+            saveState();
+
+            document.getElementById('task-subject').value = '';
+            switchScreen('home', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        function completeTask(id) {
+            const task = state.tasks.find(t => t.id === id);
+            if (!task || task.completed) return;
+
+            task.completed = true;
+            const earned = task.duration >= 50 ? 3 : 1;
+            state.stars += earned;
+            
+            triggerCelebration(earned);
+            saveState();
+        }
+
+        function deleteTask(id) {
+            state.tasks = state.tasks.filter(t => t.id !== id);
+            saveState();
+        }
+
+        // --- 6. Rewards Logic ---
+        function addReward() {
+            const title = document.getElementById('reward-title').value.trim();
+            const cost = parseInt(document.getElementById('reward-cost').value);
+
+            if (!title || !cost || cost <= 0) {
+                alert('أدخل اسم الهدية وعدد النجوم الصحيح');
+                return;
+            }
+
+            state.rewards.push({ id: Date.now(), title, cost });
+            document.getElementById('reward-title').value = '';
+            document.getElementById('reward-cost').value = '';
+            saveState();
+        }
+
+        function redeemReward(id) {
+            const reward = state.rewards.find(r => r.id === id);
+            if (!reward || state.stars < reward.cost) return;
+
+            if (confirm(`هل تريد استبدال ${reward.cost} نجمة للحصول على "${reward.title}"؟`)) {
+                state.stars -= reward.cost;
+                playSuccessSound();
+                alert(`مبروك! استمتع بـ: ${reward.title} 🎉`); saveState(); } }  // --- 7. Render UI ---
+        function updateUI() {
+            document.getElementById('total-stars').textContent = state.stars;
+            
+            const today = getTodayStr();
+            document.getElementById('today-date').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const todayTasks = state.tasks.filter(t => t.date === today).sort((a, b) => a.time.localeCompare(b.time));
+            const completedCount = todayTasks.filter(t => t.completed).length;
+
+            const percent = todayTasks.length ? Math.round((completedCount / todayTasks.length) * 100) : 0;
+            document.getElementById('progress-fill').style.width = percent + '%';
+            document.getElementById('progress-text').textContent = `${completedCount} / ${todayTasks.length} مهام (${percent}%)`;
+
+            const tasksList = document.getElementById('tasks-list');
+            if (todayTasks.length === 0) {
+                tasksList.innerHTML = `<div class="card" style="text-align:center; color: var(--text-muted);">لا توجد مهام لليوم بعد. اضغط على "إضافة مهمة" لتبدأ! 🌟</div>`;
+            } else {
+                tasksList.innerHTML = todayTasks.map(t => {
+                    const starsReward = t.duration >= 50 ? '3 نجوم ⭐⭐⭐' : 'نجمة ⭐';
+                    return `
+                        <div class="task-item ${t.completed ? 'completed' : ''}">
+                            <div class="task-info">
+                                <h3>${t.subject}</h3>
+                                <div class="task-meta">
+                                    <span>⏰ ${t.time}</span>
+                                    <span>⏳ ${t.duration} دقيقة</span>
+                                    <span class="tag-stars">${starsReward}</span>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <button class="btn btn-done" ${t.completed ? 'disabled' : ''} onclick="completeTask(${t.id})">
+                                    ${t.completed ? 'تمت ✔️' : 'تم ✅'}
+                                </button>
+                                <button onclick="deleteTask(${t.id})" style="background:none; border:none; color:var(--danger); font-size:1.2rem; cursor:pointer; padding:5px;">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const rewardsList = document.getElementById('rewards-list');
+            rewardsList.innerHTML = state.rewards.map(r => `
+                <div class="reward-item">
+                    <div>
+                        <h3 style="font-size: 1.15rem;">${r.title}</h3>
+                        <span style="color: var(--warning); font-weight: 700;">⭐ ${r.cost} نجمة</span>
+                    </div>
+                    <button class="btn btn-redeem" ${state.stars < r.cost ? 'disabled' : ''} onclick="redeemReward(${r.id})">
+                        استبدال
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- 8. Pomodoro Timer (50 / 10) ---
+        let timerInterval = null;
+        let isBreak = false;
+        let timeLeft = 50 * 60;
+        let isRunning = false;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-start-btn');
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                btn.textContent = 'استكمال ▶️';
+            } else {
+                isRunning = true;
+                btn.textContent = 'إيقاف مؤقت ⏸️';
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        playSuccessSound();
+                        switchTimerMode();
+                        sendNotification(isBreak ? 'انتهى وقت المذاكرة! خذ ١٠ دقائق استراحة ☕' : 'انتهت الاستراحة! لنعد للمذاكرة 💪');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            document.getElementById('timer-start-btn').textContent = 'ابدأ ▶️';
+            timeLeft = isBreak ? 10 * 60 : 50 * 60;
+            updateTimerDisplay();
+        }
+
+        function switchTimerMode() {
+            isBreak = !isBreak;
+            const circle = document.getElementById('timer-circle');
+            const label = document.getElementById('timer-mode-label');
+            if (isBreak) {
+                circle.classList.add('break-mode');
+                label.textContent = 'وقت الاستراحة ☕';
+            } else {
+                circle.classList.remove('break-mode');
+                label.textContent = 'وقت المذاكرة 📖';
+            }
+            resetTimer();
+        }
+
+        // --- 9. Notifications ---
+        function checkNotificationPermission() {
+            if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+                document.getElementById('notif-permission-box').style.display = 'flex';
+            }
+        }
+
+        function requestNotificationPermission() {
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    document.getElementById('notif-permission-box').style.display = 'none';
+                    sendNotification('تم تفعيل تنبيهات نجم المذاكرة بنجاح! 🌟');
+                }
+            });
+        }
+
+        function sendNotification(bodyText) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.ready.then(reg => {
+                        reg.showNotification('نجم المذاكرة 🌟', {
+                            body: bodyText,
+                            vibrate: [200, 100, 200]
+                        });
+                    });
+                } else {
+                    new Notification('نجم المذاكرة 🌟', { body: bodyText });
+                }
+            }
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            const today = getTodayStr();
+            const currentHM = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+            let updated = false;
+            state.tasks.forEach(task => {
+                if (task.date === today && task.time === currentHM && !task.notified && !task.completed) {
+                    sendNotification(`حان وقت مذاكرة ${task.subject}`);
+                    task.notified = true;
+                    updated = true;
+                }
+            });
+            if (updated) saveState();
+        }, 20000);
+
+        // --- Init ---
+        document.getElementById('task-date').value = getTodayStr();
+        loadState();
+        checkNotificationPermission();
+        </script>
+    </body>
+</html>
