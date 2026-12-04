@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>مصاريفي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f1f5f4;color:#14221f;padding-bottom:90px}
+header{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:22px 16px 28px;border-radius:0 0 24px 24px}
+header h1{margin:0 0 4px;font-size:20px}
+.month{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.month button{background:rgba(255,255,255,.2);border:0;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px}
+.total{font-size:34px;font-weight:800;text-align:center}
+.total small{font-size:14px;font-weight:400;display:block;opacity:.85}
+main{padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card h2{margin:0 0 10px;font-size:15px;color:#0f766e}
+.cat{margin-bottom:9px}
+.cat .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
+.bar{height:7px;background:#e2ece9;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:#14b8a6}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef2f1}
+.item:last-child{border:0}
+.ic{width:38px;height:38px;border-radius:12px;background:#e6f6f3;display:grid;place-items:center;font-size:19px;flex:none}
+.mid{flex:1;min-width:0}
+.mid b{display:block;font-size:14px}
+.mid span{font-size:12px;color:#6b7c78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.amt{font-weight:700;font-size:15px;white-space:nowrap}
+.acts button{background:none;border:0;font-size:16px;padding:4px}
+.empty{text-align:center;color:#8a9a96;padding:18px 0;font-size:14px}
+.fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f766e;color:#fff;border:0;border-radius:30px;padding:15px 34px;font-size:17px;font-weight:700;box-shadow:0 6px 18px rgba(15,118,110,.4)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}
+.modal.on{display:flex}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px}
+label{display:block;font-size:13px;color:#51625e;margin:10px 0 4px}
+input,select{width:100%;padding:12px;font-size:16px;border:1.5px solid #d5e0dd;border-radius:12px;background:#fafcfb;font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid #d5e0dd;background:#fff;border-radius:20px;padding:8px 12px;font-size:14px;font-family:inherit}
+.chip.sel{background:#0f766e;color:#fff;border-color:#0f766e}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btns button{flex:1;padding:13px;border-radius:12px;border:0;font-size:16px;font-weight:700;font-family:inherit}
+.save{background:#0f766e;color:#fff}.cancel{background:#e8eeec}
+</style>
+</head>
+<body>
+<header>
+  <h1>💸 مصاريفي</h1>
+  <div class="month"><button id="next">›</button><span id="mname"></span><button id="prev">‹</button></div>
+  <div class="total"><small>إجمالي الشهر</small><span id="total">0</span> ج.م</div>
+</header>
+<main>
+  <div class="card"><h2>حسب التصنيف</h2><div id="cats"></div></div>
+  <div class="card"><h2>المصاريف</h2><div id="list"></div></div>
+</main>
+<button class="fab" id="add">+ إضافة مصروف</button>
+
+<div class="modal" id="modal"><div class="sheet">
+  <h3 id="mtitle">مصروف جديد</h3>
+  <label>المبلغ (ج.م)</label><input id="f-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+  <label>التصنيف</label><div class="chips" id="chips"></div>
+  <label>ملاحظة</label><input id="f-note" type="text" placeholder="اختياري">
+  <label>التاريخ</label><input id="f-date" type="date">
+  <div class="btns"><button class="cancel" id="cancel">إلغاء</button><button class="save" id="save">حفظ</button></div>
+</div></div>
+
+<script>
+var CATS=[["أكل","🍔"],["مواصلات","🚌"],["دراسة","📚"],["ترفيه","🎮"],["ملابس","👕"],["اتصالات","📱"],["أخرى","🧾"]];
+var KEY="masareef.v1";
+var data=[];try{data=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+var view=new Date();view.setDate(1);
+var editId=null,selCat=CATS[0][0];
+var $=function(i){return document.getElementById(i)};
+var AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
+function fmt(n){return Number(n).toLocaleString("ar-EG",{maximumFractionDigits:2})}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function icon(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]==c)return CATS[i][1];return"🧾"}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(){
+  var ym=view.getFullYear()+"-"+String(view.getMonth()+1).padStart(2,"0");
+  $("mname").textContent=AR[view.getMonth()]+" "+view.getFullYear();
+  var items=data.filter(function(x){return x.date.slice(0,7)==ym}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id});
+  var tot=items.reduce(function(s,x){return s+x.amount},0);
+  $("total").textContent=fmt(tot);
+  var by={};items.forEach(function(x){by[x.cat]=(by[x.cat]||0)+x.amount});
+  var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+  $("cats").innerHTML=keys.length?keys.map(function(k){return'<div class="cat"><div class="row"><span>'+icon(k)+" "+esc(k)+'</span><b>'+fmt(by[k])+' ج.م</b></div><div class="bar"><i style="width:'+Math.round(by[k]/tot*100)+'%"></i></div></div>'}).join(""):'<div class="empty">مفيش مصاريف الشهر ده</div>';
+  $("list").innerHTML=items.length?items.map(function(x){return'<div class="item"><div class="ic">'+icon(x.cat)+'</div><div class="mid"><b>'+esc(x.cat)+'</b><span>'+esc(x.note||"")+" "+x.date+'</span></div><div class="amt">'+fmt(x.amount)+'</div><div class="acts"><button data-e="'+x.id+'">✏️</button><button data-d="'+x.id+'">🗑️</button></div></div>'}).join(""):'<div class="empty">دوس "إضافة مصروف" وابدأ</div>';
+}
+function chips(){$("chips").innerHTML=CATS.map(function(c){return'<button type="button" class="chip'+(c[0]==selCat?" sel":"")+'" data-c="'+c[0]+'">'+c[1]+" "+c[0]+"</button>"}).join("")}
+function open(id){
+  editId=id;var x=id?data.filter(function(d){return d.id==id})[0]:null;
+  $("mtitle").textContent=x?"تعديل مصروف":"مصروف جديد";
+  $("f-amt").value=x?x.amount:"";$("f-note").value=x?x.note:"";$("f-date").value=x?x.date:today();
+  selCat=x?x.cat:CATS[0][0];chips();$("modal").classList.add("on");
+  setTimeout(function(){$("f-amt").focus()},50);
+}
+function close(){$("modal").classList.remove("on")}
+$("add").onclick=function(){open(null)};
+$("cancel").onclick=close;
+$("chips").onclick=function(e){var c=e.target.getAttribute("data-c");if(c){selCat=c;chips()}};
+$("save").onclick=function(){
+  var a=parseFloat($("f-amt").value);if(!(a>0)){$("f-amt").focus();return}
+  var d=$("f-date").value||today(),n=$("f-note").value.trim();
+  if(editId){data.forEach(function(x){if(x.id==editId){x.amount=a;x.cat=selCat;x.note=n;x.date=d}})}
+  else data.push({id:Date.now(),amount:a,cat:selCat,note:n,date:d});
+  persist();close();view=new Date(d+"T00:00:00");view.setDate(1);render();
+};
+$("list").onclick=function(e){
+  var ed=e.target.getAttribute("data-e"),de=e.target.getAttribute("data-d");
+  if(ed)open(ed);
+  if(de&&confirm("تمسح المصروف ده؟")){data=data.filter(function(x){return x.id!=de});persist();render()}
+};
+$("prev").onclick=function(){view.setMonth(view.getMonth()-1);render()};
+$("next").onclick=function(){view.setMonth(view.getMonth()+1);render()};
+render();
+</script>
+</body>
+</html>
