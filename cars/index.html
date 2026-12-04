@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>سباق العربيات</title>
+<style>
+html,body{margin:0;height:100%;background:#111;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif;color:#fff}
+#w{position:relative;width:100%;height:100%;max-width:480px;margin:0 auto}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;font-weight:700;font-size:18px;pointer-events:none;text-shadow:0 2px 4px #000}
+#ov{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#ov h1{margin:0;font-size:34px}
+#ov p{margin:0;font-size:20px}
+button{font-size:22px;font-weight:700;padding:12px 40px;border:0;border-radius:30px;background:#ffc107;color:#222}
+</style></head><body><div id="w">
+<canvas id="c"></canvas>
+<div id="hud"><span id="sc">النتيجة: 0</span><span id="bs">الأعلى: 0</span></div>
+<div id="ov"><h1 id="t">🚗 سباق العربيات</h1><p id="m">اسحب بإصبعك يمين وشمال وتفادى العربيات</p><button id="b">ابدأ</button></div>
+</div><script>
+var cv=document.getElementById('c'),x=cv.getContext('2d'),W=390,H=700,L=3;
+cv.width=W;cv.height=H;
+var ov=document.getElementById('ov'),sc=document.getElementById('sc'),bs=document.getElementById('bs');
+var best=+(localStorage.getItem('carsBest')||0);bs.textContent='الأعلى: '+best;
+var me,cars,speed,dist,off,run,spawn,tx,last;
+var LW=W/L,cols=['#e53935','#1e88e5','#43a047','#8e24aa','#fb8c00','#00acc1'];
+function reset(){me={x:W/2,y:H-130,w:44,h:78};tx=me.x;cars=[];speed=240;dist=0;off=0;spawn=0;run=true;last=0}
+function car(cx,cy,w,h,c){x.fillStyle='rgba(0,0,0,.35)';x.fillRect(cx-w/2+3,cy-h/2+4,w,h);
+x.fillStyle=c;x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,9);x.fill();
+x.fillStyle='rgba(180,230,255,.9)';x.fillRect(cx-w/2+6,cy-h/2+h*.25,w-12,h*.2);x.fillRect(cx-w/2+7,cy+h*.2,w-14,h*.12);
+x.fillStyle='#111';x.fillRect(cx-w/2-3,cy-h/2+8,4,16);x.fillRect(cx+w/2-1,cy-h/2+8,4,16);x.fillRect(cx-w/2-3,cy+h/2-24,4,16);x.fillRect(cx+w/2-1,cy+h/2-24,4,16)}
+function draw(){x.fillStyle='#2e7d32';x.fillRect(0,0,W,H);x.fillStyle='#37383c';x.fillRect(20,0,W-40,H);
+x.fillStyle='#fff';x.fillRect(16,0,5,H);x.fillRect(W-21,0,5,H);
+var lw=(W-40)/L;x.fillStyle='#ddd';
+for(var i=1;i<L;i++)for(var y=-60+off%60;y<H;y+=60)x.fillRect(20+lw*i-2,y,4,32);
+cars.forEach(function(c){car(c.x,c.y,c.w,c.h,c.c)});car(me.x,me.y,me.w,me.h,'#ffd600')}
+function end(){run=false;var s=Math.floor(dist/10);if(s>best){best=s;localStorage.setItem('carsBest',best)}
+bs.textContent='الأعلى: '+best;document.getElementById('t').textContent='💥 خبطت!';
+document.getElementById('m').innerHTML='نتيجتك: '+s+'<br>أعلى نتيجة: '+best;document.getElementById('b').textContent='تاني';ov.style.display='flex'}
+function step(t){if(!run)return;var dt=Math.min((t-(last||t))/1000,.05);last=t;
+speed=Math.min(240+dist/18,760);dist+=speed*dt;off+=speed*dt;
+me.x+=(tx-me.x)*Math.min(1,dt*14);me.x=Math.max(20+me.w/2+4,Math.min(W-20-me.w/2-4,me.x));
+spawn-=speed*dt;if(spawn<=0){var lw=(W-40)/L,ln=Math.floor(Math.random()*L);
+cars.push({x:20+lw*(ln+.5),y:-90,w:44,h:78,c:cols[Math.floor(Math.random()*cols.length)],v:speed*.35});
+if(Math.random()<.35){var l2=(ln+1+Math.floor(Math.random()*(L-1)))%L;if(Math.random()<.5)cars.push({x:20+lw*(l2+.5),y:-90-Math.random()*120,w:44,h:78,c:cols[Math.floor(Math.random()*cols.length)],v:speed*.35})}
+spawn=Math.max(170,330-speed*.25)}
+for(var i=cars.length-1;i>=0;i--){var c=cars[i];c.y+=(speed-c.v*0)*dt*.8;if(c.y>H+100){cars.splice(i,1);continue}
+if(Math.abs(c.x-me.x)<(c.w+me.w)/2-6&&Math.abs(c.y-me.y)<(c.h+me.h)/2-6){draw();end();return}}
+sc.textContent='النتيجة: '+Math.floor(dist/10);draw();requestAnimationFrame(step)}
+function start(){reset();ov.style.display='none';requestAnimationFrame(step)}
+document.getElementById('b').onclick=start;
+function px(e){var r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
+var drag=false;
+cv.addEventListener('pointerdown',function(e){drag=true;tx=px(e)});
+window.addEventListener('pointermove',function(e){if(drag)tx=px(e)});
+window.addEventListener('pointerup',function(){drag=false});
+window.addEventListener('keydown',function(e){if(!run){if(e.key=='Enter'||e.key==' ')start();return}
+var lw=(W-40)/L;if(e.key=='ArrowLeft')tx-=lw*.5;if(e.key=='ArrowRight')tx+=lw*.5});
+reset();draw();run=false;
+</script></body></html>
